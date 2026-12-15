@@ -139,9 +139,12 @@ def load(avg: pd.DataFrame, real: pd.DataFrame) -> go.Figure:
         z=avg.values, x=[f"{h:02d}" for h in avg.columns], y=list(avg.index),
         colorscale=[[0, "#f4f7fb"], [0.5, "#8db3e6"], [1, "#1d4f91"]], showscale=False,
         text=text, texttemplate="%{text}", textfont=dict(size=9),
-        customdata=np.nan_to_num(real.values * 100, nan=-1),
+        # Строки, а не numpy-массив: иначе Plotly передаёт customdata как бинарный массив,
+        # и подсказка теплокарты показывает шаблон вместо числа.
+        customdata=[["нет данных" if not np.isfinite(v) else f"{v * 100:.1f} %".replace(".", ",") for v in row]
+                    for row in real.values],
         hovertemplate="%{y}, %{x}:00 — в среднем %{z:.1f} карточек за час"
-                      "<br>реальных инцидентов: %{customdata:.1f} %<extra></extra>",
+                      "<br>реальных инцидентов: %{customdata}<extra></extra>",
         xgap=1, ygap=1,
     ))
     fig.update_layout(**P.base_layout(xaxis=dict(title="час суток (МСК)", side="bottom"),
